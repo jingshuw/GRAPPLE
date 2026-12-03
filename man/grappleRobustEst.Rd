@@ -33,7 +33,8 @@ that stores the selection p-value of each SNP.}
 
 \item{cor.mat}{Either NULL or a \code{k + 1} by \code{k + 1} symmetric matrix. The shared correlation matrix for \code{(b_exp[j], b_out[j])} across SNP j. Used only when \code{input.list} is NULL and the default value is NULL, for the identity matrix.}
 
-\item{tau2}{The dispersion parameter. The default value is NULL, which is to be estimated by the function}
+\item{tau2}{The dispersion parameter. The default value is NULL, which is to be estimated by the function.
+When the supplied or estimated dispersion is zero, beta inference uses a beta-only sandwich with dispersion treated as fixed.}
 
 \item{loss.function}{Loss function used, one of "tukey", "huber" or "l2". Default is "tukey", which is robust to outlier SNPs with large pleiotropic effects}
 
@@ -54,7 +55,7 @@ A list with elements
 \item{beta.hat}{Point estimates of \code{beta}}
 \item{tau2.hat}{Point estimates of the pleiotropic effect variance \code{tau2} if the argument \code{tau2} is set to NULL}
 \item{beta.variance}{Estimated covariance matrix of \code{beta.hat}}
-\item{tau2.se}{Estimated standard deviation of \code{tau2.hat}}
+\item{tau2.se}{Estimated standard error of \code{tau2.hat}. Returns \code{0} for an estimated zero and \code{NA} when dispersion is supplied.}
 \item{beta.p.vaue}{A vector of p-values where the kth element is the p-value for whether \code{beta_k = 0}}
 \item{std.resid}{Returned if \code{diagnosis} is TRUE. A vector of standardized residuals of each SNP}
 }

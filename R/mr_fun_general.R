@@ -13,7 +13,8 @@
 #' The default value is NULL, which is to include all SNPs in \code{data}. If it is not NULL, then \code{data} should have a column \code{selection_pvals}
 #' that stores the selection p-value of each SNP.
 #' @param cor.mat Either NULL or a \code{k + 1} by \code{k + 1} symmetric matrix. The shared correlation matrix for \code{(b_exp[j], b_out[j])} across SNP j. Used only when \code{input.list} is NULL and the default value is NULL, for the identity matrix.
-#' @param tau2 The dispersion parameter. The default value is NULL, which is to be estimated by the function
+#' @param tau2 The dispersion parameter. The default value is NULL, which is to be estimated by the function.
+#' When the supplied or estimated dispersion is zero, beta inference uses a beta-only sandwich with dispersion treated as fixed.
 #' @param loss.function Loss function used, one of "tukey", "huber" or "l2". Default is "tukey", which is robust to outlier SNPs with large pleiotropic effects
 #' @param k Tuning parameters of the loss function, for loss "l2", it is NA, for loss "huber", default is 1.345 and for loss "tukey", default is 4.685
 #' @param niter Number of maximum iterations allowed for optimization. Default is 20
@@ -26,7 +27,7 @@
 #' \item{beta.hat}{Point estimates of \code{beta}}
 #' \item{tau2.hat}{Point estimates of the pleiotropic effect variance \code{tau2} if the argument \code{tau2} is set to NULL}
 #' \item{beta.variance}{Estimated covariance matrix of \code{beta.hat}}
-#' \item{tau2.se}{Estimated standard deviation of \code{tau2.hat}}
+#' \item{tau2.se}{Estimated standard error of \code{tau2.hat}. Returns \code{0} for an estimated zero and \code{NA} when dispersion is supplied.}
 #' \item{beta.p.vaue}{A vector of p-values where the kth element is the p-value for whether \code{beta_k = 0}}
 #' \item{std.resid}{Returned if \code{diagnosis} is TRUE. A vector of standardized residuals of each SNP}
 #'
@@ -260,6 +261,12 @@ grappleRobustEst <- function(data,
     temp1 <- t(rho.dev.var * b_exp) %*% coefs
     A[1:r, 1:r] <- c4 * S  - (2 * temp1 - t(temp1) + temp)
 
+    zero.dispersion <- isTRUE(tau2.hat == 0)
+    if (zero.dispersion) {
+      beta.indices <- seq_len(r)
+      A <- A[beta.indices, beta.indices, drop = FALSE]
+      B <- B[beta.indices, beta.indices, drop = FALSE]
+    }
     A.inv <- solve(A)
     asymp.var <- A.inv %*% B %*% t(A.inv)
 
@@ -268,10 +275,12 @@ grappleRobustEst <- function(data,
    		qq.result <- qqDiagnosis(std.resid, plot.it = plot.it)
    }
 
-   if (is.null(tau2))
-     tau2.se <- sqrt(asymp.var[nrow(asymp.var), nrow(asymp.var)])
-   else
+   if (!is.null(tau2))
      tau2.se <- NA
+   else if (zero.dispersion)
+     tau2.se <- 0
+   else
+     tau2.se <- sqrt(asymp.var[nrow(asymp.var), nrow(asymp.var)])
 
     out <- list(beta.hat = beta.hat,
                 tau2.hat = tau2.hat,
